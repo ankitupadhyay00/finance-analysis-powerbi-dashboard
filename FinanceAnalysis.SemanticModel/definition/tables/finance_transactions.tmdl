@@ -1,0 +1,213 @@
+table finance_transactions
+
+	measure 'Total Amount' = SUM('finance_transactions'[amount])
+		formatString: "₹"#,0.00
+		displayFolder: Amount
+
+	measure 'Previous Year Amount' =
+			CALCULATE(
+			[Total Amount],
+			SAMEPERIODLASTYEAR('Calendar'[Date])
+			)
+		formatString: "₹"#,0.00
+		displayFolder: Amount
+
+	measure 'YoY Amount' = [Total Amount] - [Previous Year Amount]
+		formatString: "₹"#,0.00
+		displayFolder: Amount
+
+	measure 'YoY Amount %' = DIVIDE([YoY Amount], [Previous Year Amount])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Amount
+
+	measure 'Total Transactions' = DISTINCTCOUNT('finance_transactions'[transaction_id])
+		formatString: #,0
+		displayFolder: Transactions
+
+	measure 'Previous Year Transactions' =
+			CALCULATE(
+			[Total Transactions],
+			SAMEPERIODLASTYEAR('Calendar'[Date])
+			)
+		formatString: #,0
+		displayFolder: Transactions
+
+	measure 'YoY Transactions' = [Total Transactions] - [Previous Year Transactions]
+		formatString: #,0
+		displayFolder: Transactions
+
+	measure 'YoY Transactions %' = DIVIDE([YoY Transactions], [Previous Year Transactions])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Transactions
+
+	measure 'Average Transaction Value' = AVERAGE('finance_transactions'[amount])
+		formatString: "₹"#,0.00
+		displayFolder: Avg Transaction
+
+	measure 'Previous Year Avg Transaction' =
+			CALCULATE(
+			[Average Transaction Value],
+			SAMEPERIODLASTYEAR('Calendar'[Date])
+			)
+		formatString: "₹"#,0.00
+		displayFolder: Avg Transaction
+
+	measure 'YoY Avg Transaction' = [Average Transaction Value] - [Previous Year Avg Transaction]
+		formatString: "₹"#,0.00
+		displayFolder: Avg Transaction
+
+	measure 'YoY Avg Transaction %' = DIVIDE([YoY Avg Transaction], [Previous Year Avg Transaction])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Avg Transaction
+
+	measure 'Total Fees' = SUM('finance_transactions'[fee_amount])
+		formatString: "₹"#,0.00
+		displayFolder: Fees
+
+	measure 'Previous Year Fees' =
+			CALCULATE(
+			[Total Fees],
+			SAMEPERIODLASTYEAR('Calendar'[Date])
+			)
+		formatString: "₹"#,0.00
+		displayFolder: Fees
+
+	measure 'YoY Fees' = [Total Fees] - [Previous Year Fees]
+		formatString: "₹"#,0.00
+		displayFolder: Fees
+
+	measure 'YoY Fees %' = DIVIDE([YoY Fees], [Previous Year Fees])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Fees
+
+	measure 'Total Tax' = SUM('finance_transactions'[tax_amount])
+		formatString: "₹"#,0.00
+		displayFolder: Tax
+
+	measure 'Previous Year Tax' =
+			CALCULATE(
+			[Total Tax],
+			SAMEPERIODLASTYEAR('Calendar'[Date])
+			)
+		formatString: "₹"#,0.00
+		displayFolder: Tax
+
+	measure 'YoY Tax' = [Total Tax] - [Previous Year Tax]
+		formatString: "₹"#,0.00
+		displayFolder: Tax
+
+	measure 'YoY Tax %' = DIVIDE([YoY Tax], [Previous Year Tax])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Tax
+
+	measure 'Dashboard Title' = "Finance Analysis"
+		displayFolder: Header
+
+	measure 'Selected Year' = SELECTEDVALUE('Calendar'[Year])
+		formatString: 0
+		displayFolder: Header
+
+	column transaction_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: transaction_id
+
+	column transaction_date
+		dataType: dateTime
+		formatString: Long Date
+		summarizeBy: none
+		sourceColumn: transaction_date
+
+	column account_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: account_id
+
+	column customer_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column transaction_type
+		dataType: string
+		summarizeBy: none
+		sourceColumn: transaction_type
+
+	column channel
+		dataType: string
+		summarizeBy: none
+		sourceColumn: channel
+
+	column merchant_category
+		dataType: string
+		summarizeBy: none
+		sourceColumn: merchant_category
+
+	column amount
+		dataType: double
+		formatString: "₹"#,0.00
+		summarizeBy: sum
+		sourceColumn: amount
+
+	column fee_amount
+		dataType: double
+		formatString: "₹"#,0.00
+		summarizeBy: sum
+		sourceColumn: fee_amount
+
+	column tax_amount
+		dataType: double
+		formatString: "₹"#,0.00
+		summarizeBy: sum
+		sourceColumn: tax_amount
+
+	column currency
+		dataType: string
+		summarizeBy: none
+		sourceColumn: currency
+
+	column transaction_status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: transaction_status
+
+	column is_fraud
+		dataType: string
+		summarizeBy: none
+		sourceColumn: is_fraud
+
+	column risk_score
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: risk_score
+
+	column reference_no
+		dataType: string
+		summarizeBy: none
+		sourceColumn: reference_no
+
+	partition finance_transactions = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "finance_transactions.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    // Source dates are dd-MM-yyyy, so parse with the en-GB culture
+				    Typed = Table.TransformColumnTypes(Promoted, {{"transaction_date", type date}, {"amount", type number}, {"fee_amount", type number}, {"tax_amount", type number}, {"risk_score", Int64.Type}}, "en-GB"),
+				    // Step 1: remove duplicate transactions
+				    NoDupes = Table.Distinct(Typed, {"transaction_id"}),
+				    // Step 2: trim whitespace in channel
+				    TrimChannel = Table.TransformColumns(NoDupes, {{"channel", Text.Trim, type text}}),
+				    // Extra fix found in this dataset: "M@bile App" -> "Mobile App"
+				    FixChannel = Table.ReplaceValue(TrimChannel, "M@bile App", "Mobile App", Replacer.ReplaceText, {"channel"}),
+				    // Step 3: fix negative values in amount (absolute value)
+				    AbsAmount = Table.TransformColumns(FixChannel, {{"amount", Number.Abs, type number}}),
+				    // Step 4: replace null fee_amount with dataset average 14.52
+				    FillFee = Table.ReplaceValue(AbsAmount, null, 14.52, Replacer.ReplaceValue, {"fee_amount"}),
+				    // Step 5: standardise currency to UPPERCASE
+				    UpperCurrency = Table.TransformColumns(FillFee, {{"currency", Text.Upper, type text}})
+				in
+				    UpperCurrency
+
+	annotation PBI_ResultType = Table

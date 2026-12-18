@@ -1,0 +1,76 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "6f8ee76f1d374ffc8530",
+  "position": {
+    "x": 945,
+    "y": 225,
+    "z": 1400,
+    "height": 340,
+    "width": 380,
+    "tabOrder": 1400
+  },
+  "visual": {
+    "visualType": "donutChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "finance_transactions"
+                    }
+                  },
+                  "Property": "transaction_status"
+                }
+              },
+              "queryRef": "finance_transactions.transaction_status",
+              "nativeQueryRef": "transaction_status"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Dynamic Metric"
+                    }
+                  },
+                  "Property": "Dynamic Metric"
+                }
+              },
+              "queryRef": "Dynamic Metric.Dynamic Metric",
+              "nativeQueryRef": "Dynamic Metric",
+              "active": true
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "background": [
+        {
+          "properties": {
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

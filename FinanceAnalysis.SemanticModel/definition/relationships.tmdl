@@ -1,0 +1,7 @@
+relationship 7a1f3e10-0001-4a00-9000-000000000001
+	fromColumn: finance_transactions.customer_id
+	toColumn: customers.customer_id
+
+relationship 7a1f3e10-0002-4a00-9000-000000000002
+	fromColumn: finance_transactions.transaction_date
+	toColumn: Calendar.Date

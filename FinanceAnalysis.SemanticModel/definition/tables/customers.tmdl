@@ -1,0 +1,69 @@
+table customers
+
+	column customer_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column 'Customer Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Customer Name
+
+	column gender
+		dataType: string
+		summarizeBy: none
+		sourceColumn: gender
+
+	column date_of_birth
+		dataType: dateTime
+		formatString: Long Date
+		summarizeBy: none
+		sourceColumn: date_of_birth
+
+	column city
+		dataType: string
+		summarizeBy: none
+		sourceColumn: city
+
+	column state
+		dataType: string
+		summarizeBy: none
+		sourceColumn: state
+
+	column occupation
+		dataType: string
+		summarizeBy: none
+		sourceColumn: occupation
+
+	column customer_segment
+		dataType: string
+		summarizeBy: none
+		sourceColumn: customer_segment
+
+	column annual_income
+		dataType: double
+		formatString: "₹"#,0.00
+		summarizeBy: sum
+		sourceColumn: annual_income
+
+	column join_date
+		dataType: dateTime
+		formatString: Long Date
+		summarizeBy: none
+		sourceColumn: join_date
+
+	partition customers = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "customers.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"date_of_birth", type date}, {"join_date", type date}, {"annual_income", type number}}, "en-GB"),
+				    // Step 6: merge first + last name (the source header is spelled "fisrt_name")
+				    Merged = Table.CombineColumns(Typed, {"fisrt_name", "second_name"}, Combiner.CombineTextByDelimiter(" ", QuoteStyle.None), "Customer Name"),
+				    Reorder = Table.ReorderColumns(Merged, {"customer_id", "Customer Name", "gender", "date_of_birth", "city", "state", "occupation", "customer_segment", "annual_income", "join_date"})
+				in
+				    Reorder
+
+	annotation PBI_ResultType = Table

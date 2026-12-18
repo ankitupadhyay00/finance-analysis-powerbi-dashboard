@@ -1,0 +1,52 @@
+table 'Dynamic Metric'
+
+	column 'Dynamic Metric'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Dynamic Metric Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Dynamic Metric Fields'
+
+	column 'Dynamic Metric Fields'
+		isHidden
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Dynamic Metric Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	column 'Dynamic Metric Order'
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: [Value3]
+
+	column 'Dynamic Item' = ```
+			SWITCH(
+			    'Dynamic Metric'[Dynamic Metric Order],
+			    0, "Total Amount",
+			    1, "Total Fees",
+			    2, "Total Tax",
+			    3, "Total Transactions",
+			    "Other"
+			)
+			```
+		dataType: string
+		summarizeBy: none
+
+	partition 'Dynamic Metric' = calculated
+		mode: import
+		source =
+				{
+				    ("Total Amount", NAMEOF('finance_transactions'[Total Amount]), 0),
+				    ("Total Fees", NAMEOF('finance_transactions'[Total Fees]), 1),
+				    ("Total Tax", NAMEOF('finance_transactions'[Total Tax]), 2),
+				    ("Total Transactions", NAMEOF('finance_transactions'[Total Transactions]), 3)
+				}
